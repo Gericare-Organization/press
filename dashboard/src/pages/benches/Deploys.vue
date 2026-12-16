@@ -68,7 +68,7 @@ const statusOptions = [
 ]
 
 const route = useRoute()
-const mode = ref(route.query.pipeline === 'false' ? 'older' : 'newer')
+const mode = ref(route.query.pipeline === "true" ? "newer" : "older")
 
 watch(
 	mode,
