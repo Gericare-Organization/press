@@ -1,3 +1,4 @@
+import inspect
 # Copyright (c) 2019, Frappe and contributors
 # For license information, please see license.txt
 
@@ -6,7 +7,7 @@ import os
 from functools import partial
 
 import frappe
-from frappe.core.doctype.scheduled_job_type.scheduled_job_type import ScheduledJobType
+from frappe.core.doctype.scheduled_job_type.scheduled_job_type import ScheduledJobType, run_scheduled_job
 from frappe.core.doctype.user.user import User
 from frappe.handler import is_whitelisted
 from frappe.integrations import oauth2_logins
@@ -216,13 +217,17 @@ class PressScheduledJobType(ScheduledJobType):
 				f"Skipped queueing {self.method} because it was found in queue for {frappe.local.site}"
 			)
 			return False
+		kwargs = {}
+		# Frappe 16 run_scheduled_job accepts scheduled_job_type; Frappe 15 does not
+		if "scheduled_job_type" in inspect.signature(run_scheduled_job).parameters:
+			kwargs["scheduled_job_type"] = self.name
 		enqueue(
 			"frappe.core.doctype.scheduled_job_type.scheduled_job_type.run_scheduled_job",
 			queue=self.get_queue_name(),
 			job_type=self.method,
 			job_id=self.rq_job_id,
-			scheduled_job_type=self.name,
 			at_front=True,
+			**kwargs,
 		)
 		return True
 
