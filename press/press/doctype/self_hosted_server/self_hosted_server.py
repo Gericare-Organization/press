@@ -138,6 +138,9 @@ class SelfHostedServer(Document):
 				server=self,
 				user=self.ssh_user or "root",
 				port=self.ssh_port or 22,
+                                variables={
+                                    "ansible_python_interpreter": "/usr/bin/python3"
+                                },
 			)
 			play = ansible.run()
 			if play.status == "Success" and self.status == "Unreachable":

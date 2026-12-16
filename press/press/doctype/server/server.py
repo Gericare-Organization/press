@@ -1059,6 +1059,9 @@ class BaseServer(Document, TagHelpers):
 				server=self,
 				user=self._ssh_user(),
 				port=self._ssh_port(),
+                                variables={
+                                    "ansible_python_interpreter": "/usr/bin/python3"
+                                },
 			)
 			return ansible.run()
 		except Exception:
@@ -3977,12 +3980,24 @@ class Server(BaseServer):
 			self.status = "Broken"
 			log_error("Server Setup Exception", server=self.as_dict())
 		self.save()
-
 	def get_proxy_ip(self):
 		# In case of standalone setup, proxy is not required.
 		if self.is_standalone:
 			return self.ip
-		private_ip = frappe.db.get_value("Proxy Server", self.proxy_server, "private_ip")
+
+		# Handle servers without a separate proxy server.
+		if not self.proxy_server:
+			return None
+
+		private_ip = frappe.db.get_value(
+			"Proxy Server",
+			self.proxy_server,
+			"private_ip"
+		)
+
+		if not private_ip:
+			return None
+
 		with_mask = private_ip + "/24"
 		return str(ipaddress.ip_network(with_mask, strict=False))
 
