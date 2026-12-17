@@ -277,6 +277,11 @@ class AppSource(Document):
 		self.uninstalled = False
 
 	def set_poll_failed(self, response):
+		if response.status_code in (403, 429) and "rate limit" in (response.text or "").lower():
+			# GitHub rate limit is temporary: keep polling instead of flagging the source as failed
+			self.last_synced = frappe.utils.now()
+			return
+
 		self.last_github_response = response.text or ""
 		self.last_github_poll_failed = True
 		self.last_synced = frappe.utils.now()
